@@ -12,16 +12,27 @@ Models already know general knowledge in their weights. You only store
 **cues**: what you did, decisions + why, open tasks, real outputs.
 
 - Easy for models to **read and write** (plain Markdown)
-- **Day-wise** so you can follow up and summarize
+- **Day-wise** so you can follow up and summarize over weeks
 - **One journal for all projects** (`projectname: ...` prefix)
 - **Far fewer tokens** than RAG or pasting chat history
 
-Managed by the `mem` CLI. Every write auto-commits to git here.
+## Commands
 
 ```sh
 mem log "myapp: ..."
 mem last 7
 mem search decided:
+mem tasks
 ```
 
-Open this folder in Obsidian as a vault if you want a GUI.
+## Learn more
+
+- Full how-to for humans (your own purposes, weekly rhythm):  
+  https://github.com/karmugilen/mem/blob/main/GUIDE.md
+- Latent memory concept:  
+  https://github.com/karmugilen/mem/blob/main/CONCEPT.md
+- Agent skill (for AI tools):  
+  https://github.com/karmugilen/mem/blob/main/templates/SKILL.md
+
+Open this folder in Obsidian as a vault if you want a GUI.  
+Managed by the `mem` CLI; every write auto-commits to git here.

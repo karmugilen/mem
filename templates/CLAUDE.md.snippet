@@ -1,24 +1,27 @@
 # Journal memory (mem) — latent memory cues
 
-The user keeps a **shared daily journal** for *all* projects, managed by the
-`mem` CLI. It is built on the **latent memory** concept: the model already
-knows general knowledge in its weights; the journal only stores tiny
-Markdown cues the model cannot invent (what happened, decisions + why, open
-tasks, real outputs). Day-wise `.md` files keep token use very low compared
-to RAG or pasting chat history.
+The user keeps a **shared daily journal** for *all* projects via the `mem` CLI.
+Built on **latent memory**: the model already knows general knowledge in its
+weights; the journal only stores **tiny Markdown cues** (what happened,
+decisions + why, open tasks, real outputs). Day-wise files, low tokens vs RAG
+or chat dumps. Full agent protocol: if a skill file exists, follow `mem` skill;
+else follow this section and prefer `mem last 7` at session start.
 
 Data: `$MEM_HOME` (default `~/mem` or `%USERPROFILE%\mem`), files in `journal/`.
 
-- **Session start:** `mem last 7` — recent context + all open tasks. Do this
-  before proposing work on any project.
-- **History:** `mem search <term>` — `decided:` = decisions; `shopapp:` = one project.
-- **After work:** `mem log "<project>: <one-line summary>"`.
-- **Decision:** `mem log "<project>: decided: <choice> — <why>"` (always include why).
-- **New task:** `mem task "<project>: <self-contained one-liner>"`.
-- **Done:** `mem done "<distinctive words>"`.
-- **Important output:** pipe with a conclusion, e.g.
-  `pytest 2>&1 | mem log "shopapp: tests: 3 fail, all JWT"`.
+## Session start (required before planning)
+- `mem last 7` — recent context + all open tasks across every project.
+- Focused project: also `mem search <project>:`.
 
-**Style:** sparse one-liners only — never dump docs or general knowledge into
-the journal. Tiny cues + latent weights = full recall with few tokens.
-`mem help` for commands.
+## While working
+- Result: `mem log "<project>: <one-line summary>"`
+- Decision: `mem log "<project>: decided: <choice> — <why>"` (always why)
+- New work: `mem task "<project>: <self-contained one-liner>"`
+- Finished: `mem done "<distinctive words>"`
+- Important output: `cmd 2>&1 | mem log "<project>: <conclusion>"`
+
+## Style (do not violate)
+- One line each; stable project prefix; no essays; no general knowledge dumps.
+- Tasks must make sense alone next month.
+- Summaries: only from journal facts; label suggestions separately.
+- `mem help` / skill file for full command list.

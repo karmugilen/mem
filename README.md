@@ -6,6 +6,14 @@
 **Windows, macOS, and Linux**. It is deliberately simple so models read and
 write it without mistakes — and so you spend almost no context tokens.
 
+| I want to… | Read |
+|------------|------|
+| **Understand & use it for my own work (days → weeks)** | **[GUIDE.md](GUIDE.md)** |
+| **Deep latent-memory idea** | [CONCEPT.md](CONCEPT.md) |
+| **Make AI agents use it correctly** | **[templates/SKILL.md](templates/SKILL.md)** |
+| **See a full sample week** | [examples/sample-week/](examples/sample-week/) |
+| **Install only** | sections below |
+
 ```
 ~/mem/journal/2026-07-10.md
 ~/mem/journal/2026-07-11.md
