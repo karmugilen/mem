@@ -1,0 +1,20 @@
+# Journal memory (mem)
+
+The user keeps a daily journal memory managed by the `mem` CLI (on PATH).
+Data lives under `$MEM_HOME` (default `~/mem`), one markdown file per day in
+`journal/`. Use it as long-term memory across all projects and sessions.
+
+- Start of session: `mem last 7` — recent context for every project plus all
+  open tasks. Do this before proposing work on any of the user's projects.
+- Find history: `mem search <term>` — `decided:` finds decisions, a project
+  name (e.g. `shopapp:`) finds that project's whole history.
+- After meaningful work: `mem log "<project>: <one-line summary>"`.
+- Choice made: `mem log "<project>: decided: <choice> — <why>"`.
+- New work item: `mem task "<project>: <self-contained one-liner>"`.
+- Task finished: `mem done "<distinctive words>"`.
+- Important output (failing tests, benchmarks, errors): pipe it with a
+  conclusion, e.g. `pytest 2>&1 | mem log "shopapp: tests: 3 fail, all JWT"`.
+
+Entries are sparse cues, not documentation — one line, always the WHY on
+decisions, only the user's specifics (never general knowledge). `mem help`
+for all commands.
