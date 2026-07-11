@@ -210,9 +210,19 @@ Keep the dataset tiny. The model will do the rest.
 | Finished | `mem done "…"` |
 | Result / failure | `mem log "proj: …"` or pipe output |
 
-Templates: [`templates/`](templates/) — short on purpose so agents don’t invent a complex protocol.
+Agent files in [`templates/`](templates/) (installed by setup):
 
-More depth: [**CONCEPT.md**](CONCEPT.md) (latent memory, tokens vs RAG, shared journal).
+| File | Purpose |
+|------|---------|
+| **[SKILL.md](templates/SKILL.md)** | Full agent skill — session protocol, formats, multi-week use |
+| [AGENTS.md](templates/AGENTS.md) | Short rules for any coding agent |
+| [CLAUDE.md.snippet](templates/CLAUDE.md.snippet) | Global Claude instructions snippet |
+
+Also mirrored at [`skills/mem/SKILL.md`](skills/mem/SKILL.md) for skill-style discovery.
+
+**Use it yourself over weeks:** [**GUIDE.md**](GUIDE.md)  
+**Concept depth:** [**CONCEPT.md**](CONCEPT.md)  
+**Sample week of journal files:** [examples/sample-week/](examples/sample-week/)
 
 ---
 
