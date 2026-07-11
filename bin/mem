@@ -1,15 +1,13 @@
 #!/usr/bin/env python3
-"""mem — daily journal files as project memory, with tasks and outputs.
+"""mem — daily journal built on latent memory (tiny MD cues for humans + AI).
 
 One file per day, named by date (the Obsidian daily-note pattern):
 
     journal/2026-07-10.md
 
-Entries are one time-stamped line each; tasks are markdown checkboxes;
-command output can be piped in and lands as a code block under the entry.
-Write sparse cues, not documentation — any LLM reading the journal later
-already has the general knowledge in its weights; only your specifics,
-decisions (with WHY), tasks, and real outputs need writing down.
+The model already holds general knowledge in its weights (latent memory).
+You only store what it cannot know: what you did, decisions + WHY, open
+tasks, and real outputs. Sparse cues → few tokens vs RAG / chat dumps.
 
 Usage:
     mem log <text...>          add an entry to today's file
@@ -18,9 +16,10 @@ Usage:
     mem done <match...>        check off the open task matching the text
     mem tasks                  list all open tasks across all days
     mem edit [when]            open a day's file in $EDITOR (default today)
-    mem show [when]            print one day (today / yesterday / 2026-07-08)
+    mem show [when]            print one day (today / yesterday / YYYY-MM-DD)
     mem last [N]               print the last N days (default 7)
     mem search <term...>       search all days
+    mem path                   show data locations
     mem help                   this message
 """
 
@@ -39,9 +38,10 @@ _LEGACY = Path.home() / "jornalAndLog"
 _DEFAULT_HOME = _LEGACY if _LEGACY.is_dir() else Path.home() / "mem"
 MEM_HOME = Path(os.environ.get("MEM_HOME", _DEFAULT_HOME)).expanduser()
 JOURNAL = Path(
-    os.environ.get("MEM_JOURNAL", MEM_HOME / "journal")
+    os.environ.get("MEM_JOURNAL", str(MEM_HOME / "journal"))
 ).expanduser()
 MAX_OUTPUT_LINES = 40  # keep captured output a cue, not a dump
+IS_WIN = os.name == "nt"
 
 
 def die(msg: str) -> None:
@@ -53,10 +53,20 @@ def day_file(day: str) -> Path:
     return JOURNAL / f"{day}.md"
 
 
+def read_text(path: Path) -> str:
+    return path.read_text(encoding="utf-8")
+
+
+def write_text(path: Path, text: str) -> None:
+    path.write_text(text, encoding="utf-8")
+
+
 def autocommit() -> None:
     """Silently snapshot the journal after every write, if it's a git repo."""
     root = JOURNAL.parent
     if not (root / ".git").is_dir():
+        return
+    if not shutil.which("git"):
         return
     subprocess.run(["git", "-C", str(root), "add", "-A"], capture_output=True)
     subprocess.run(
@@ -70,15 +80,17 @@ def append_today(text: str) -> str:
     JOURNAL.mkdir(parents=True, exist_ok=True)
     f = day_file(today)
     if not f.exists():
-        f.write_text(f"# {today}\n\n")
-    with f.open("a") as fh:
+        write_text(f, f"# {today}\n\n")
+    with f.open("a", encoding="utf-8") as fh:
         fh.write(text)
     return today
 
 
 def cmd_log(args: list[str]) -> None:
     text = " ".join(args).strip()
-    piped = sys.stdin.read().strip() if not sys.stdin.isatty() else ""
+    piped = ""
+    if not sys.stdin.isatty():
+        piped = sys.stdin.read().strip()
     if not text and not piped:
         die("usage: mem log <text...>  (or pipe output into it)")
     entry = f"- {datetime.now().strftime('%H:%M')} {text or '(captured output)'}\n"
@@ -105,7 +117,7 @@ def cmd_task(args: list[str]) -> None:
 def open_tasks() -> list[tuple[Path, str]]:
     tasks = []
     for f in all_days():
-        for line in f.read_text().splitlines():
+        for line in read_text(f).splitlines():
             if line.startswith("- [ ] "):
                 tasks.append((f, line))
     return tasks
@@ -135,7 +147,7 @@ def cmd_done(args: list[str]) -> None:
     f, line = hits[0]
     today = date.today().isoformat()
     done_line = "- [x] " + line[6:] + ("" if f.stem == today else f" (done {today})")
-    f.write_text(f.read_text().replace(line + "\n", done_line + "\n", 1))
+    write_text(f, read_text(f).replace(line + "\n", done_line + "\n", 1))
     autocommit()
     print(f"{f.stem}  {done_line}")
 
@@ -154,11 +166,38 @@ def pick_editor() -> list[str]:
     for key in ("VISUAL", "EDITOR"):
         val = os.environ.get(key, "").strip()
         if val:
+            # Windows paths may contain spaces — don't over-split if quoted
+            if (val.startswith('"') and val.endswith('"')) or (
+                val.startswith("'") and val.endswith("'")
+            ):
+                return [val[1:-1]]
             return val.split()
-    for candidate in ("nvim", "vim", "vi", "nano", "code", "micro"):
+    candidates = (
+        ("nvim", "vim", "vi", "nano", "code", "micro", "notepad")
+        if IS_WIN
+        else ("nvim", "vim", "vi", "nano", "code", "micro")
+    )
+    for candidate in candidates:
         if shutil.which(candidate):
             return [candidate]
-    die("no editor found — set $EDITOR or install nvim/vim/nano")
+    if IS_WIN:
+        notepad = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "notepad.exe"
+        if notepad.is_file():
+            return [str(notepad)]
+    die("no editor found — set $EDITOR / %EDITOR% or install nvim/vim/nano/code")
+
+
+def run_editor(editor: list[str], path: Path) -> None:
+    name = Path(editor[0]).name.lower()
+    args = list(editor)
+    if name in ("nvim", "vim", "vi", "nvim.exe", "vim.exe"):
+        args = editor + ["+", str(path)]
+    else:
+        args = editor + [str(path)]
+    if IS_WIN:
+        # execvp is awkward on Windows; replace process via subprocess
+        raise SystemExit(subprocess.call(args))
+    os.execvp(args[0], args)
 
 
 def cmd_edit(args: list[str]) -> None:
@@ -166,19 +205,15 @@ def cmd_edit(args: list[str]) -> None:
     JOURNAL.mkdir(parents=True, exist_ok=True)
     f = day_file(day)
     if not f.exists():
-        f.write_text(f"# {day}\n\n")
-    editor = pick_editor()
-    # nvim/vim: jump to end of file
-    if Path(editor[0]).name in ("nvim", "vim", "vi"):
-        os.execvp(editor[0], editor + ["+", str(f)])
-    os.execvp(editor[0], editor + [str(f)])
+        write_text(f, f"# {day}\n\n")
+    run_editor(pick_editor(), f)
 
 
 def cmd_show(args: list[str]) -> None:
     day = resolve_when(args[0] if args else "today")
     f = day_file(day)
     if f.exists():
-        print(f.read_text().rstrip())
+        print(read_text(f).rstrip())
     else:
         print(f"(no entries for {day})")
 
@@ -201,7 +236,7 @@ def cmd_last(args: list[str]) -> None:
         print("(journal is empty — try: mem log <text>)")
         return
     for f in days[:n]:
-        print(f.read_text().rstrip() + "\n")
+        print(read_text(f).rstrip() + "\n")
     open_ = open_tasks()
     if open_:
         print("## Open tasks")
@@ -215,7 +250,7 @@ def cmd_search(args: list[str]) -> None:
     term = " ".join(args).lower()
     hits = []
     for f in all_days():
-        for line in f.read_text().splitlines():
+        for line in read_text(f).splitlines():
             if line.startswith("- ") and term in line.lower():
                 hits.append(f"{f.stem}  {line[2:].strip()}")
     print("\n".join(hits) if hits else f"no matches for {term!r}")
@@ -225,6 +260,7 @@ def cmd_path(_args: list[str]) -> None:
     print(f"MEM_HOME={MEM_HOME}")
     print(f"MEM_JOURNAL={JOURNAL}")
     print(f"exists={JOURNAL.is_dir()}")
+    print(f"platform={'windows' if IS_WIN else sys.platform}")
 
 
 COMMANDS = {
@@ -241,6 +277,7 @@ COMMANDS = {
 
 
 def main() -> None:
+    # Friendly Windows double-click / odd argv
     if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help", "help"):
         print(__doc__)
         sys.exit(0)

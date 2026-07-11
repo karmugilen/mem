@@ -1,23 +1,28 @@
 # Contributing
 
-Keep `mem` small. Prefer one Python file and a setup script over frameworks.
+Keep `mem` small. Prefer one Python file and two setup scripts over frameworks.
 
 ## Local install from a clone
 
 ```bash
+# macOS / Linux
 ./setup.sh --no-clone
-mem help
+
+# Windows PowerShell
+.\setup.ps1 -NoClone
 ```
 
 ## Design constraints
 
 - **stdlib only** for the CLI (no pip deps)
-- Entries stay **sparse cues** — don't add features that encourage dumping docs
-- Agent templates should stay short; models already know git/markdown
+- **Cross-platform:** `bin/mem` (Python) + `setup.sh` + `setup.ps1`
+- Entries stay **sparse latent-memory cues** — no features that encourage dumping docs
+- Agent templates stay short; models already know git/markdown
+- Prefer fewer tokens over richer storage (see CONCEPT.md)
 
 ## Tests
 
-There is no test suite by design for v1. Manual check:
+Manual check:
 
 ```bash
 export MEM_HOME=/tmp/mem-test-$$

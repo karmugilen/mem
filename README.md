@@ -1,142 +1,266 @@
-# mem — daily journal as latent memory
+# mem — daily journal built on **latent memory**
 
-**Sparse cues for humans and AI coding agents.**  
-One markdown file per day. No database. No cloud. Python stdlib + git.
+**Tiny markdown. Shared across all projects. Far fewer tokens than RAG.**
+
+`mem` is a daily journal that works for **humans and AI coding agents** on
+**Windows, macOS, and Linux**. It is deliberately simple so models read and
+write it without mistakes — and so you spend almost no context tokens.
 
 ```
 ~/mem/journal/2026-07-10.md
 ~/mem/journal/2026-07-11.md
 ```
 
-## The idea
+One file per day. Plain Markdown. No database. No cloud. Python stdlib + git.
 
-An LLM already holds general knowledge in its **latent memory**.  
-You only store what it **cannot** know:
+---
 
-- what you did
-- what you decided **and why**
-- what's still open
-- what actually happened when you ran things
+## Built on the latent memory concept
 
-Entries are short **cues**. The model reconstructs the rest from its weights.
+Large language models already store **general knowledge in their weights**
+(their *latent memory*). They do **not** know *your* day, *your* decisions,
+or *your* open tasks.
+
+So this journal never tries to re-teach the model what SQLite is, how JWT
+works, or how git works. It only stores the **smallest cues** the model
+cannot invent:
+
+| Store this (tiny) | Do **not** store this (huge, wasted) |
+|-------------------|--------------------------------------|
+| what you did today on a project | full chat logs |
+| what you decided **and why** | tutorials / docs the model already knows |
+| open tasks, one line each | vector embeddings of whole repos |
+| real numbers from a command run | “memory dumps” of every file |
+
+**Example — one complete memory:**
 
 ```text
 shopapp: decided: SQLite over Postgres — single-user desktop app
 ```
 
-That one line is enough. Don't write a wiki entry about SQLite.
+The model already knows the SQLite vs Postgres trade-offs. The **only** new
+fact is *your* choice and *your* reason. One line. The model expands it from
+latent knowledge when needed.
 
-## Install (one command)
+That is latent memory applied to personal history:
+
+1. **Model weights** = world knowledge (free, already paid for in training)
+2. **Markdown cues** = your specifics (tiny, day-ordered, shared)
+3. **Together** = full understanding without a large memory file
+
+### Why models don’t mess it up
+
+The format is intentionally dumb:
+
+- one day = one `.md` file (`YYYY-MM-DD.md`)
+- one event = one bullet line
+- projects share the **same** journal (`projectname: ...` prefix)
+- decisions use `decided: … — why`
+- tasks use normal checkboxes `- [ ]` / `- [x]`
+
+No schema, no JSON API, no special query language. Agents already speak
+Markdown. They **write** a line; they **read** a week with `mem last 7`;
+they **search** with `mem search shopapp:`. Simple rules → fewer mistakes.
+
+### Day-wise order = easy follow-up
+
+Days are chronological files. You (and the model) can:
+
+- see what happened this week
+- summarize progress across projects
+- pick up open tasks without re-explaining the whole past
+
+All projects share one memory home, so context is **cross-project** by
+default — not siloed per repo.
+
+### Token usage: latent cues vs RAG / chat dumps
+
+| Approach | What gets stuffed into the prompt | Tokens |
+|----------|-----------------------------------|--------|
+| **Chat export “memory”** | walls of old dialogue | very high |
+| **RAG / vector memory** | retrieved chunks of docs + noise | high, every turn |
+| **Full project notes wiki** | pages of prose the model already “knows” | high |
+| **`mem` (latent cues)** | last few days of *one-liners* + open tasks | **very low** |
+
+You load a **tiny** day-wise dataset. The model fills in the rest from
+latent memory. That is the whole product.
+
+---
+
+## Install — Windows, macOS, Linux
+
+### Requirements
+
+| | |
+|--|--|
+| **Python 3.8+** | [python.org](https://www.python.org/downloads/) — on Windows tick “Add to PATH” |
+| **Git** | [git-scm.com](https://git-scm.com/) |
+| Optional | [Obsidian](https://obsidian.md) — open your `mem` folder as a vault |
+
+### macOS / Linux (one line)
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/karmugilen/mem/main/setup.sh | bash
 ```
 
-Or from a clone:
+### Windows (PowerShell, one line)
+
+```powershell
+irm https://raw.githubusercontent.com/karmugilen/mem/main/setup.ps1 | iex
+```
+
+If script execution is blocked once:
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+irm https://raw.githubusercontent.com/karmugilen/mem/main/setup.ps1 | iex
+```
+
+### From a clone (any OS)
 
 ```bash
 git clone https://github.com/karmugilen/mem.git
 cd mem
+
+# macOS / Linux
 ./setup.sh
+
+# Windows (PowerShell)
+.\setup.ps1
 ```
 
-What `setup.sh` does:
+### What setup does
 
-1. Installs the `mem` CLI → `~/.local/bin/mem`
-2. Creates your data home → `~/mem/journal/` (configurable)
-3. `git init` there so **every write auto-commits**
-4. Wires agent instructions for **Claude Code**, **Grok**, and generic `AGENTS.md`
+1. Installs the `mem` CLI on your PATH  
+2. Creates your data home (`~/mem` or `%USERPROFILE%\mem`) with `journal/`  
+3. `git init` so **every write auto-commits** (a backup you must remember isn’t a backup)  
+4. Installs short agent instructions (Claude / Grok / `AGENTS.md`) so AI tools use latent-cue style  
 
-Options:
+**Options (Unix):**
 
 ```bash
-./setup.sh --dir ~/Notes/mem     # custom data location
-./setup.sh --no-agents           # CLI + journal only
-./setup.sh --agents-only         # re-install instruction snippets
-./setup.sh -y                    # non-interactive (also fixes PATH in shell rc if needed)
+./setup.sh --dir ~/Notes/mem   # custom data folder
+./setup.sh --no-agents         # CLI + journal only
+./setup.sh --agents-only       # re-install agent snippets
+./setup.sh -y                  # non-interactive
 ```
 
-Requirements: `python3`, `git`, and a shell. Optional: Obsidian (open `~/mem` as a vault).
+**Options (Windows PowerShell):**
 
-## Usage
+```powershell
+.\setup.ps1 -DataDir "$env:USERPROFILE\Notes\mem"
+.\setup.ps1 -NoAgents
+.\setup.ps1 -AgentsOnly
+```
+
+---
+
+## Quick start
 
 ```bash
 mem log "myapp: got auth working, JWT"
 mem log "myapp: decided: SQLite over Postgres — single-user desktop app"
 
 mem task "myapp: fix JWT expiry check in auth.py"
-mem tasks                       # all open tasks, any day
-mem done "JWT expiry"           # check it off
+mem tasks
+mem done "JWT expiry"
 
+# capture command output (cue + evidence)
 pytest 2>&1 | mem log "myapp: tests: 3 fail, all JWT expiry"
 
-mem show yesterday              # or today, or 2026-07-08
-mem last 7                      # last week + open tasks — restores context
-mem search decided:             # every decision ever made
-mem search myapp:               # one project's full history
-mem path                        # where data lives
-mem edit                        # open today in $EDITOR
+mem last 7                 # restore a week of context + open tasks
+mem search decided:        # every decision
+mem search myapp:          # one project’s whole history
+mem path                   # where files live
+mem edit                   # open today in your editor
 ```
 
-## Latent-memory rules
+**Windows note:** same commands in PowerShell or Command Prompt after setup
+(uses `mem.cmd` → Python).
 
-1. **Cues, not content.** Name the thing; the model knows the rest.
-2. **Decisions always get a WHY.** Prefix `decided:` so search finds them.
-3. **Tasks are self-contained.** `myapp: fix JWT expiry in auth.py`, not `fix bug`.
-4. **Outputs: text is the cue, block is the evidence.** Always write a one-line conclusion when piping. Output is trimmed to 40 lines (middle cut).
-5. **Prefix with project name.** Then `mem search myapp:` is that project's history.
+---
+
+## Latent-memory writing rules
+
+Keep the dataset tiny. The model will do the rest.
+
+1. **Cues, not content** — name the thing; don’t paste a textbook  
+2. **Always the WHY on decisions** — `decided: X — reason`  
+3. **Self-contained tasks** — `myapp: fix JWT expiry in auth.py`, not `fix bug`  
+4. **Project prefix** — shared journal, searchable per project  
+5. **Pipe outputs with a one-line conclusion** — text = cue, block = evidence (auto-trimmed)
+
+---
 
 ## For AI agents
 
-After install, agents are instructed to:
-
-| When | Command |
+| When | Do this |
 |------|---------|
 | Session start | `mem last 7` |
 | Decision | `mem log "proj: decided: X — why"` |
 | New work | `mem task "proj: …"` |
-| Done | `mem done "…"` |
+| Finished | `mem done "…"` |
 | Result / failure | `mem log "proj: …"` or pipe output |
 
-Templates live in [`templates/`](templates/) (`CLAUDE.md.snippet`, `AGENTS.md`, `SKILL.md`).
+Templates: [`templates/`](templates/) — short on purpose so agents don’t invent a complex protocol.
+
+More depth: [**CONCEPT.md**](CONCEPT.md) (latent memory, tokens vs RAG, shared journal).
+
+---
 
 ## Layout after install
 
+**macOS / Linux**
+
 ```text
-~/.local/share/mem-tool/     # tool source (git clone)
-~/.local/bin/mem             # CLI symlink
-~/mem/                       # YOUR data (git repo, autocommit)
+~/.local/share/mem-tool/     # tool source
+~/.local/bin/mem             # CLI
+~/mem/                       # YOUR data (git, autocommit)
   journal/YYYY-MM-DD.md
   AGENTS.md
-  README.md
-  .gitignore
 ```
 
-Override locations:
+**Windows**
+
+```text
+%LOCALAPPDATA%\mem-tool\     # tool source
+%USERPROFILE%\.local\bin\mem.cmd
+%USERPROFILE%\mem\           # YOUR data (git, autocommit)
+  journal\YYYY-MM-DD.md
+  AGENTS.md
+```
+
+Custom location:
 
 ```bash
-export MEM_HOME=~/Notes/mem          # data home
-export MEM_JOURNAL=$MEM_HOME/journal # journal folder only
+# Unix
+export MEM_HOME=~/Notes/mem
+
+# Windows PowerShell
+$env:MEM_HOME = "$env:USERPROFILE\Notes\mem"
 ```
 
-## Why not a vector DB / chat export / Notion?
-
-| Approach | Problem |
-|----------|---------|
-| Dump full chat logs | Noise; models re-read walls of text |
-| Vector RAG over docs | Stores general knowledge the model already has |
-| Heavy apps | You stop logging |
-
-`mem` is small enough that you'll actually keep using it. Plain markdown means the folder is already an Obsidian vault and survives any tool.
+---
 
 ## Uninstall
+
+**Unix**
 
 ```bash
 rm -f ~/.local/bin/mem
 rm -rf ~/.local/share/mem-tool
-# optional: remove agent snippets from ~/.claude/CLAUDE.md and skills
-# your journal data is YOURS — delete ~/mem only if you want that gone
+# delete ~/mem only if you also want your journal gone
 ```
+
+**Windows (PowerShell)**
+
+```powershell
+Remove-Item "$env:USERPROFILE\.local\bin\mem.cmd" -ErrorAction SilentlyContinue
+Remove-Item "$env:LOCALAPPDATA\mem-tool" -Recurse -Force -ErrorAction SilentlyContinue
+# Remove-Item "$env:USERPROFILE\mem" -Recurse -Force   # only if you want journal gone
+```
+
+---
 
 ## License
 

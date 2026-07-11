@@ -1,36 +1,45 @@
 #!/usr/bin/env bash
-# setup.sh — install mem (daily journal as latent memory for you + AI agents)
+# setup.sh — install mem on macOS / Linux (latent-memory daily journal)
 #
 # Usage:
 #   curl -fsSL https://raw.githubusercontent.com/karmugilen/mem/main/setup.sh | bash
-#   # or from a clone:
 #   ./setup.sh
 #   ./setup.sh --dir ~/my-journal --no-agents
+#
+# Windows users: use setup.ps1 instead
+#   irm https://raw.githubusercontent.com/karmugilen/mem/main/setup.ps1 | iex
 #
 set -euo pipefail
 
 REPO_URL="${MEM_REPO_URL:-https://github.com/karmugilen/mem.git}"
-REPO_RAW="${MEM_REPO_RAW:-https://raw.githubusercontent.com/karmugilen/mem/main}"
 INSTALL_DIR="${MEM_INSTALL_DIR:-$HOME/.local/share/mem-tool}"
 BIN_DIR="${MEM_BIN_DIR:-$HOME/.local/bin}"
 DATA_DIR="${MEM_HOME:-$HOME/mem}"
 INSTALL_AGENTS=1
 CLONE_IF_NEEDED=1
 NONINTERACTIVE=0
+AGENTS_ONLY=0
+PYTHON_CMD=""
 
 usage() {
   cat <<'EOF'
-setup.sh — install mem
+setup.sh — install mem (macOS / Linux)
+
+Built on the latent memory concept: tiny day-wise Markdown cues shared
+across all projects — far fewer tokens than RAG or chat dumps.
 
 Options:
-  --dir PATH        Journal data home (default: ~/mem). Contains journal/ + git.
-  --bin-dir PATH    Where to put the mem symlink (default: ~/.local/bin)
-  --install-dir PATH  Where to keep the tool source (default: ~/.local/share/mem-tool)
-  --no-agents       Skip installing Claude / Grok / AGENTS instruction snippets
-  --agents-only     Only (re)install agent instruction files
-  --no-clone        Use files next to this script (for local/dev install)
-  -y, --yes         Non-interactive (assume defaults)
-  -h, --help        Show this help
+  --dir PATH          Journal data home (default: ~/mem)
+  --bin-dir PATH      Where to put the mem symlink (default: ~/.local/bin)
+  --install-dir PATH  Tool source location (default: ~/.local/share/mem-tool)
+  --no-agents         Skip Claude / Grok / AGENTS instruction snippets
+  --agents-only       Only (re)install agent instruction files
+  --no-clone          Use files next to this script (local/dev install)
+  -y, --yes           Non-interactive
+  -h, --help          Show this help
+
+Windows: use setup.ps1
+  irm https://raw.githubusercontent.com/karmugilen/mem/main/setup.ps1 | iex
 EOF
 }
 
@@ -40,6 +49,19 @@ die()  { printf 'error: %s\n' "$*" >&2; exit 1; }
 
 need_cmd() {
   command -v "$1" >/dev/null 2>&1 || die "need '$1' on PATH"
+}
+
+find_python() {
+  local c
+  for c in python3 python; do
+    if command -v "$c" >/dev/null 2>&1; then
+      if "$c" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 8) else 1)' 2>/dev/null; then
+        PYTHON_CMD="$c"
+        return
+      fi
+    fi
+  done
+  die "Python 3.8+ not found. Install python3 (macOS: brew install python; Linux: apt/dnf/pacman)."
 }
 
 # --- args -------------------------------------------------------------------
@@ -56,7 +78,11 @@ while [[ $# -gt 0 ]]; do
     *) die "unknown option: $1 (try --help)" ;;
   esac
 done
-AGENTS_ONLY="${AGENTS_ONLY:-0}"
+
+# Expand ~ if user passed a literal tilde-quoted path oddly
+DATA_DIR="${DATA_DIR/#\~/$HOME}"
+BIN_DIR="${BIN_DIR/#\~/$HOME}"
+INSTALL_DIR="${INSTALL_DIR/#\~/$HOME}"
 
 # --- resolve source tree ----------------------------------------------------
 SCRIPT_DIR=""
@@ -65,7 +91,6 @@ if [[ -n "${BASH_SOURCE[0]:-}" && -f "${BASH_SOURCE[0]}" ]]; then
 fi
 
 resolve_source() {
-  # Prefer running from a full clone (has bin/mem)
   if [[ -n "$SCRIPT_DIR" && -f "$SCRIPT_DIR/bin/mem" ]]; then
     echo "$SCRIPT_DIR"
     return
@@ -86,13 +111,11 @@ resolve_source() {
   echo "$INSTALL_DIR"
 }
 
-# --- install agent instruction files ----------------------------------------
 install_agents() {
   local src="$1"
   local tpl="$src/templates"
   [[ -d "$tpl" ]] || { warn "no templates/ in $src — skip agents"; return; }
 
-  # Claude Code: global instructions + optional skill
   local claude_md="$HOME/.claude/CLAUDE.md"
   local skill_dir="$HOME/.claude/skills/mem"
   mkdir -p "$HOME/.claude" "$skill_dir" 2>/dev/null || true
@@ -118,7 +141,6 @@ install_agents() {
     log "installed Claude skill → $skill_dir/SKILL.md"
   fi
 
-  # Grok Build skill (if ~/.grok exists or user has grok)
   local grok_skill="$HOME/.grok/skills/mem"
   if [[ -d "$HOME/.grok" ]] || command -v grok >/dev/null 2>&1; then
     mkdir -p "$grok_skill"
@@ -128,23 +150,22 @@ install_agents() {
     fi
   fi
 
-  # AGENTS.md in the data home (and a copy many tools look for)
   if [[ -f "$tpl/AGENTS.md" ]]; then
     cp "$tpl/AGENTS.md" "$DATA_DIR/AGENTS.md"
     log "wrote $DATA_DIR/AGENTS.md"
   fi
-
-  # Small README inside data home so humans open the folder and understand it
   if [[ -f "$tpl/DATA_README.md" ]]; then
     cp "$tpl/DATA_README.md" "$DATA_DIR/README.md"
   fi
 }
 
 # --- main -------------------------------------------------------------------
-need_cmd python3
+find_python
+log "using Python: $PYTHON_CMD ($("$PYTHON_CMD" -c 'import sys; print("%d.%d"%sys.version_info[:2])'))"
 
 if [[ "$AGENTS_ONLY" -eq 1 ]]; then
   SRC="$(resolve_source)"
+  mkdir -p "$DATA_DIR"
   install_agents "$SRC"
   log "done (agents only)"
   exit 0
@@ -152,19 +173,18 @@ fi
 
 SRC="$(resolve_source)"
 [[ -f "$SRC/bin/mem" ]] || die "bin/mem missing in $SRC"
-[[ -x "$SRC/bin/mem" ]] || chmod +x "$SRC/bin/mem"
+chmod +x "$SRC/bin/mem" 2>/dev/null || true
 
 log "data home:    $DATA_DIR"
 log "tool source:  $SRC"
 log "bin link:     $BIN_DIR/mem"
+log "platform:     $(uname -s 2>/dev/null || echo unix)"
 
 mkdir -p "$DATA_DIR/journal" "$BIN_DIR"
 
-# git autocommit root = data home (mem commits JOURNAL.parent)
 if [[ ! -d "$DATA_DIR/.git" ]]; then
   need_cmd git
   git -C "$DATA_DIR" init -q
-  # ignore Obsidian + editor junk; journal markdown is tracked
   cat > "$DATA_DIR/.gitignore" <<'EOF'
 .obsidian/
 .DS_Store
@@ -178,14 +198,20 @@ else
   log "git repo already present in $DATA_DIR"
 fi
 
-# symlink CLI
-ln -sfn "$SRC/bin/mem" "$BIN_DIR/mem"
-log "linked $BIN_DIR/mem → $SRC/bin/mem"
+# Prefer symlink; fall back to a small wrapper if symlink fails (some FS)
+if ln -sfn "$SRC/bin/mem" "$BIN_DIR/mem" 2>/dev/null; then
+  log "linked $BIN_DIR/mem → $SRC/bin/mem"
+else
+  cat > "$BIN_DIR/mem" <<EOF
+#!/usr/bin/env bash
+export MEM_HOME="\${MEM_HOME:-$DATA_DIR}"
+exec "$PYTHON_CMD" "$SRC/bin/mem" "\$@"
+EOF
+  chmod +x "$BIN_DIR/mem"
+  log "wrote wrapper $BIN_DIR/mem (symlink not available)"
+fi
 
-# ensure MEM_HOME is documented for non-default paths
 if [[ "$DATA_DIR" != "$HOME/mem" ]]; then
-  # shell hint file
-  mkdir -p "$DATA_DIR"
   cat > "$DATA_DIR/env.sh" <<EOF
 # source this, or add to your shell rc:
 export MEM_HOME="$DATA_DIR"
@@ -194,16 +220,16 @@ EOF
   echo "    export MEM_HOME=\"$DATA_DIR\""
 fi
 
-# PATH check — only auto-edit shell rc for the default ~/.local/bin install
+# PATH: macOS zsh uses .zprofile sometimes; cover common rc files
 case ":$PATH:" in
   *":$BIN_DIR:"*) ;;
   *)
     warn "$BIN_DIR is not on your current PATH"
-    echo "    Add this to ~/.bashrc or ~/.zshrc:"
+    echo "    Add this to ~/.bashrc, ~/.zshrc, or ~/.zprofile:"
     echo "      export PATH=\"$BIN_DIR:\$PATH\""
     default_bin="$HOME/.local/bin"
     if [[ "$BIN_DIR" == "$default_bin" && "$NONINTERACTIVE" -eq 1 ]]; then
-      for rc in "$HOME/.zshrc" "$HOME/.bashrc"; do
+      for rc in "$HOME/.zshrc" "$HOME/.zprofile" "$HOME/.bashrc" "$HOME/.bash_profile"; do
         if [[ -f "$rc" ]] && ! grep -qF "$BIN_DIR" "$rc" 2>/dev/null; then
           {
             echo ""
@@ -213,6 +239,14 @@ case ":$PATH:" in
           log "appended PATH export to $rc"
         fi
       done
+      # Create a minimal zshrc on macOS if nothing exists yet
+      if [[ "$(uname -s 2>/dev/null)" == "Darwin" && ! -f "$HOME/.zshrc" ]]; then
+        {
+          echo "# mem CLI (added by setup.sh)"
+          echo "export PATH=\"$BIN_DIR:\$PATH\""
+        } > "$HOME/.zshrc"
+        log "created $HOME/.zshrc with PATH for mem"
+      fi
     fi
     ;;
 esac
@@ -221,24 +255,27 @@ if [[ "$INSTALL_AGENTS" -eq 1 ]]; then
   install_agents "$SRC"
 fi
 
-# export for this shell verification
 export MEM_HOME="$DATA_DIR"
 export PATH="$BIN_DIR:$PATH"
 
 log "verifying..."
-if ! "$BIN_DIR/mem" help >/dev/null; then
+if ! "$PYTHON_CMD" "$SRC/bin/mem" help >/dev/null; then
   die "mem help failed"
 fi
-"$BIN_DIR/mem" path
-"$BIN_DIR/mem" log "mem: installed — ready to use as latent memory"
+"$PYTHON_CMD" "$SRC/bin/mem" path
+MEM_HOME="$DATA_DIR" "$PYTHON_CMD" "$SRC/bin/mem" log "mem: installed — ready to use as latent memory"
 
 cat <<EOF
 
-✓ mem is installed
+✓ mem is installed (macOS / Linux)
 
   Journal:  $DATA_DIR/journal/
   CLI:      $BIN_DIR/mem
   Source:   $SRC
+
+  Built on the latent memory concept:
+  tiny day-wise Markdown cues, shared across all projects —
+  far fewer tokens than RAG or chat history dumps.
 
 Quick start:
   mem log "myapp: got auth working"
@@ -251,4 +288,7 @@ Open $DATA_DIR in Obsidian as a vault if you want a GUI.
 
 Agent tip: in a new AI coding session, run or ask for:
   mem last 7
+
+Windows friends: use setup.ps1
+  irm https://raw.githubusercontent.com/karmugilen/mem/main/setup.ps1 | iex
 EOF
