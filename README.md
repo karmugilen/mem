@@ -67,7 +67,8 @@ The format is intentionally dumb:
 - tasks use normal checkboxes `- [ ]` / `- [x]`
 
 No schema, no JSON API, no special query language. Agents already speak
-Markdown. They **write** a line; they **read** a week with `mem last 7`;
+They **write** a line; they **read** `[SLEEP]`/`[DREAM]` first, then a week with
+`mem last 7` only if needed;
 they **search** with `mem search shopapp:`. Simple rules → fewer mistakes.
 
 ### Day-wise order = easy follow-up
@@ -176,7 +177,15 @@ mem done "JWT expiry"
 # capture command output (cue + evidence)
 pytest 2>&1 | mem log "myapp: tests: 3 fail, all JWT expiry"
 
-mem last 7                 # restore a week of context + open tasks
+# sleep / dream (same daily files — consolidate then rehearse)
+mem sleep "myapp: stick with SQLite for single-user tools"
+mem dream "myapp: multi-user later → Postgres migration risk"
+
+# wake: compressed first, raw week only if needed
+mem search "[SLEEP]"
+mem search "[DREAM]"
+mem tasks
+mem last 7                 # only when sleep/dream are not enough
 mem search decided:        # every decision
 mem search myapp:          # one project’s whole history
 mem path                   # where files live
@@ -197,6 +206,7 @@ Keep the dataset tiny. The model will do the rest.
 3. **Self-contained tasks** — `myapp: fix JWT expiry in auth.py`, not `fix bug`  
 4. **Project prefix** — shared journal, searchable per project  
 5. **Pipe outputs with a one-line conclusion** — text = cue, block = evidence (auto-trimmed)
+6. **Sleep / dream** — consolidate with `mem sleep` (2–3×/week), rehearse with `mem dream` after; same day files, `[SLEEP]` / `[DREAM]` prefixes only
 
 ---
 
@@ -204,11 +214,13 @@ Keep the dataset tiny. The model will do the rest.
 
 | When | Do this |
 |------|---------|
-| Session start | `mem last 7` |
+| Session start | `mem search "[SLEEP]"` → `"[DREAM]"` → `mem tasks` (then `mem last 7` if needed) |
 | Decision | `mem log "proj: decided: X — why"` |
 | New work | `mem task "proj: …"` |
 | Finished | `mem done "…"` |
 | Result / failure | `mem log "proj: …"` or pipe output |
+| Consolidate | `mem sleep "proj: …"` |
+| Rehearse | `mem dream "proj: …"` |
 
 Agent files in [`templates/`](templates/) (installed by setup):
 

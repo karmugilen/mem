@@ -88,7 +88,11 @@ still works the same.
 | `mem task "..."` | Work item still open | `mem task "api: add integration test for 429"` |
 | `mem tasks` | See everything still open | |
 | `mem done "words"` | Finished a task (unique match) | `mem done "integration test for 429"` |
-| `mem last 7` | **Start of any AI session** or Monday review | restore week + open tasks |
+| `mem last 7` | Raw week dump — **only if sleep/dream/tasks are not enough** | |
+| `mem sleep "..."` | End of week / 2–3× week — consolidate stable knowledge | `mem sleep "api: Redis for multi-instance — confirmed"` |
+| `mem dream "..."` | After sleep — rehearse risks / what-ifs | `mem dream "api: Redis flush on deploy could wipe sessions"` |
+| `mem search "[SLEEP]"` | **Start of AI session** — stable knowledge first | |
+| `mem search "[DREAM]"` | Load rehearsal thoughts (speculative) | |
 | `mem last 30` | Monthly review / write a summary | |
 | `mem show today` | Only today | also `yesterday` or `2026-07-10` |
 | `mem search shopapp:` | One project’s whole history | |
@@ -217,26 +221,30 @@ mem log "work: current focus — <your main project one-liner>"
 mem task "work: <the next concrete thing you will do>"
 ```
 
-Optional: tell your AI tool “use mem; run `mem last 7` at session start”
+Optional: tell your AI tool “use mem; start with `[SLEEP]`/`[DREAM]` searches,
+not a full week dump”
 (setup already installs skill snippets when possible).
 
 ### Every work session (with an AI agent)
 
-1. Agent or you: **`mem last 7`**  
+1. Agent or you: **`mem search "[SLEEP]"` → `"[DREAM]"` → `mem tasks`**  
+   (use **`mem last 7`** only if that compressed layer is not enough)  
 2. Work  
 3. Log decisions and results as they happen (don’t batch at midnight if you forget)  
 4. Add tasks when you discover work; **`mem done`** when finished  
 5. End of session (optional): one line `mem log "proj: stopped at X — next is Y"`
 
-### End of week (human, ~10 minutes)
+### End of week (human, ~10 minutes) — sleep then dream
 
 ```bash
 mem last 7
 mem tasks
 mem search decided:
+mem sleep "week: <stable principles distilled from the week>"
+mem dream "week: <main risk / what-if to watch>"
 ```
 
-Write a short summary for yourself (in the journal or not):
+Or a short human summary:
 
 ```bash
 mem log "week: shopapp auth done; thesis still needs multi-video; 2 open tasks"
@@ -283,25 +291,29 @@ That is the point of day-wise latent cues over a long period.
 
 ### What you should tell a new chat (if skill missing)
 
-> Use my `mem` journal. Run `mem last 7` before planning. Log with  
+> Use my `mem` journal. Start with `mem search "[SLEEP]"`, then `"[DREAM]"`,
+> then `mem tasks`. Use `mem last 7` only if still needed. Log with
 > `project: decided: X — why`. Keep entries to one line. Never dump docs into mem.
 
 ### What good agents do
 
-- Start with `mem last 7`  
-- Prefer `mem search proj:` over guessing history  
-- Log decisions with why  
-- Create self-contained tasks  
-- Mark tasks done  
-- Keep logs sparse  
+- Start with `[SLEEP]` → `[DREAM]` → tasks (not a raw week dump every time)
+- Prefer `mem search proj:` over guessing history
+- Log decisions with why
+- Create self-contained tasks
+- Mark tasks done
+- Keep logs sparse
+- Sleep/dream at end of week when there is enough to consolidate
 
 ### What bad agents do (stop them)
 
-- Paste entire files into `mem log`  
-- Create tasks like `fix it`  
-- Log without a project prefix  
-- Skip the why on decisions  
-- Re-explain general knowledge into the journal  
+- Paste entire files into `mem log`
+- Create tasks like `fix it`
+- Log without a project prefix
+- Skip the why on decisions
+- Re-explain general knowledge into the journal
+- Dump `mem last 7` every session when sleep/dream would suffice
+- Treat `[DREAM]` as binding decisions
 
 ---
 
@@ -452,14 +464,19 @@ mem/
 ## 14. Minimal cheat sheet
 
 ```bash
-mem last 7                                 # restore context
+mem search "[SLEEP]"                       # stable knowledge first
+mem search "[DREAM]"                       # rehearsal (speculative)
+mem tasks                                  # open work
+mem last 7                                 # raw week — only if needed
 mem log "proj: did X"                      # fact
 mem log "proj: decided: Y — why"           # decision
+mem sleep "proj: stable principle"         # consolidate
+mem dream "proj: what-if / risk"           # rehearse
 mem task "proj: do Z in file.py"           # open work
 mem done "do Z"                            # close work
 mem search proj:                           # project history
 mem search decided:                        # decision log
 ```
 
-**Remember:** tiny cues + model latent knowledge + day-wise files  
+**Remember:** tiny cues + model latent knowledge + day-wise files + sleep/dream  
 = memory you can run for weeks without drowning in tokens.

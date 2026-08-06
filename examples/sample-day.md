@@ -11,3 +11,5 @@
   ```
 - [x] shopapp: fix JWT expiry check in auth.py
 - 14:20 otherapp: decided: ship v0.1 without dark mode — need user feedback first
+- 18:00 [SLEEP] shopapp: stick with SQLite for single-user tools
+- 18:05 [DREAM] shopapp: multi-user later would force a painful Postgres migration

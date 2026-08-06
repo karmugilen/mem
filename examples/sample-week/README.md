@@ -11,16 +11,19 @@ you use `mem` for a week.
 3. **`decided: … — why`** — future you (and models) can trust choices  
 4. **Tasks** open `- [ ]` and close `- [x]` across days  
 5. **Mixed projects same day** — one memory for everything  
-6. **Friday `week:` line** — optional human summary cue  
+6. **Friday `week:` + `[SLEEP]` / `[DREAM]`** — consolidate then rehearse  
 
 ## Try the same commands on your real journal
 
 ```bash
-mem last 7
+mem search "[SLEEP]"
+mem search "[DREAM]"
 mem tasks
+# only if needed:
+mem last 7
 mem search shopapp:
 mem search decided:
 ```
 
-Your AI agent should run `mem last 7` at session start and keep logging the
-same way — see `templates/SKILL.md`.
+Your AI agent should load `[SLEEP]` → `[DREAM]` → tasks first (not a raw week
+dump every time) and keep logging the same way — see `templates/SKILL.md`.

@@ -116,18 +116,25 @@ function Install-Agents([string] $Src, [string] $Data) {
     }
 
     $skill = Join-Path $tpl "SKILL.md"
+    $canonSkill = Join-Path $Src "skills\mem\SKILL.md"
     if (Test-Path $skill) {
-        Copy-Item $skill (Join-Path $skillDir "SKILL.md") -Force
-        Write-Step "installed Claude skill → $skillDir\SKILL.md"
-    }
-
-    $grokRoot = Join-Path $env:USERPROFILE ".grok"
-    if (Test-Path $grokRoot) {
-        $grokSkill = Join-Path $grokRoot "skills\mem"
-        New-Item -ItemType Directory -Path $grokSkill -Force | Out-Null
-        if (Test-Path $skill) {
-            Copy-Item $skill (Join-Path $grokSkill "SKILL.md") -Force
-            Write-Step "installed Grok skill → $grokSkill\SKILL.md"
+        $skillDests = @(
+            (Join-Path $env:USERPROFILE ".claude\skills\mem"),
+            (Join-Path $env:USERPROFILE ".grok\skills\mem"),
+            (Join-Path $env:USERPROFILE ".agents\skills\mem"),
+            (Join-Path $env:USERPROFILE ".gemini\antigravity-cli\skills\mem")
+        )
+        foreach ($d in $skillDests) {
+            New-Item -ItemType Directory -Path $d -Force | Out-Null
+            $dest = Join-Path $d "SKILL.md"
+            if (Test-Path $dest) { Remove-Item $dest -Force }
+            if (Test-Path $canonSkill) {
+                New-Item -ItemType SymbolicLink -Path $dest -Target $canonSkill -Force | Out-Null
+                Write-Step "linked skill → $dest"
+            } else {
+                Copy-Item $skill $dest -Force
+                Write-Step "installed skill → $dest"
+            }
         }
     }
 

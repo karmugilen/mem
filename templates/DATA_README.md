@@ -16,13 +16,28 @@ Models already know general knowledge in their weights. You only store
 - **One journal for all projects** (`projectname: ...` prefix)
 - **Far fewer tokens** than RAG or pasting chat history
 
+## Sleep / Dream (same daily files)
+
+- `[SLEEP]` — consolidated stable knowledge (run ~2–3×/week)
+- `[DREAM]` — rehearsal / what-ifs (after sleep)
+- No extra folders — just prefixes inside `YYYY-MM-DD.md`
+
+```sh
+mem sleep "myapp: stick with SQLite for single-user"
+mem dream "myapp: multi-user later → migration risk"
+```
+
+**Wake:** search `[SLEEP]` then `[DREAM]` then tasks; use `mem last 7` only if needed.
+
 ## Commands
 
 ```sh
 mem log "myapp: ..."
-mem last 7
-mem search decided:
+mem sleep "myapp: ..."
+mem dream "myapp: ..."
+mem search "[SLEEP]"
 mem tasks
+mem last 7          # only when compressed layer is not enough
 ```
 
 ## Learn more

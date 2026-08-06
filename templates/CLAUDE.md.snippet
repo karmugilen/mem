@@ -4,13 +4,17 @@ The user keeps a **shared daily journal** for *all* projects via the `mem` CLI.
 Built on **latent memory**: the model already knows general knowledge in its
 weights; the journal only stores **tiny Markdown cues** (what happened,
 decisions + why, open tasks, real outputs). Day-wise files, low tokens vs RAG
-or chat dumps. Full agent protocol: if a skill file exists, follow `mem` skill;
-else follow this section and prefer `mem last 7` at session start.
+or chat dumps. Includes **sleep** (consolidate → `[SLEEP]`) and **dream**
+(rehearse → `[DREAM]`) inside the same daily files. Full agent protocol: if a
+skill file exists, follow `mem` skill; else follow this section.
 
 Data: `$MEM_HOME` (default `~/mem` or `%USERPROFILE%\mem`), files in `journal/`.
 
-## Session start (required before planning)
-- `mem last 7` — recent context + all open tasks across every project.
+## Session start — Wake (compressed first; required before planning)
+- Do **not** jump straight to `mem last 7`.
+- First: `mem search "[SLEEP]"` → `mem search "[DREAM]"` → `mem tasks`.
+- Only if still need raw daily detail: `mem last 7`.
+- Trust `[SLEEP]` over `[DREAM]` if they conflict.
 - Focused project: also `mem search <project>:`.
 
 ## While working
@@ -19,6 +23,11 @@ Data: `$MEM_HOME` (default `~/mem` or `%USERPROFILE%\mem`), files in `journal/`.
 - New work: `mem task "<project>: <self-contained one-liner>"`
 - Finished: `mem done "<distinctive words>"`
 - Important output: `cmd 2>&1 | mem log "<project>: <conclusion>"`
+
+## Sleep / Dream (optional, not daily)
+- Sleep 2–3×/week: `mem sleep "<project>: <stable consolidated cue>"`
+- Dream after sleep: `mem dream "<project>: <rehearsal / what-if>"`
+- No new folders — prefixes only inside `YYYY-MM-DD.md`.
 
 ## Style (do not violate)
 - One line each; stable project prefix; no essays; no general knowledge dumps.

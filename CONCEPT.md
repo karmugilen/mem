@@ -126,3 +126,23 @@ token advantage.
 
 You are not building a second brain that competes with the model.  
 You are building a **cue sheet** the model is already good at reading.
+
+## Sleep and dream (consolidate + rehearse)
+
+Raw daily lines are **fast memory** — great for capture, fragile for long-term
+use if you always reload a full week. `mem` keeps consolidation inside the
+same day files with two prefixes (no new folders):
+
+| Prefix | Role | Cadence |
+|--------|------|---------|
+| `[SLEEP]` | Abstract durable principles from recent days | 2–3×/week |
+| `[DREAM]` | Rehearse what-ifs / risks on that knowledge | after sleep |
+
+```text
+mem sleep "shopapp: stick with SQLite for single-user tools"
+mem dream "shopapp: multi-user later → Postgres migration risk"
+```
+
+**Wake load (cheap → deep):** search `[SLEEP]`, then `[DREAM]`, then tasks;
+open `mem last 7` only when the compressed layer is not enough. That is how
+the journal stays latent-memory sized as months of days accumulate.

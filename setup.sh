@@ -117,8 +117,7 @@ install_agents() {
   [[ -d "$tpl" ]] || { warn "no templates/ in $src — skip agents"; return; }
 
   local claude_md="$HOME/.claude/CLAUDE.md"
-  local skill_dir="$HOME/.claude/skills/mem"
-  mkdir -p "$HOME/.claude" "$skill_dir" 2>/dev/null || true
+  mkdir -p "$HOME/.claude" 2>/dev/null || true
 
   if [[ -f "$tpl/CLAUDE.md.snippet" ]]; then
     if [[ -f "$claude_md" ]] && grep -q 'mem last 7\|daily journal memory\|Journal memory (mem)' "$claude_md" 2>/dev/null; then
@@ -136,18 +135,27 @@ install_agents() {
     fi
   fi
 
+  # Install SKILL.md to every common agent skill path (same content).
   if [[ -f "$tpl/SKILL.md" ]]; then
-    cp "$tpl/SKILL.md" "$skill_dir/SKILL.md"
-    log "installed Claude skill → $skill_dir/SKILL.md"
-  fi
-
-  local grok_skill="$HOME/.grok/skills/mem"
-  if [[ -d "$HOME/.grok" ]] || command -v grok >/dev/null 2>&1; then
-    mkdir -p "$grok_skill"
-    if [[ -f "$tpl/SKILL.md" ]]; then
-      cp "$tpl/SKILL.md" "$grok_skill/SKILL.md"
-      log "installed Grok skill → $grok_skill/SKILL.md"
-    fi
+    local skill_dests=(
+      "$HOME/.claude/skills/mem"
+      "$HOME/.grok/skills/mem"
+      "$HOME/.agents/skills/mem"
+      "$HOME/.gemini/antigravity-cli/skills/mem"
+    )
+    local d
+    for d in "${skill_dests[@]}"; do
+      mkdir -p "$d" 2>/dev/null || true
+      # Prefer symlink to repo skill when source is a real checkout; else copy.
+      if [[ -f "$src/skills/mem/SKILL.md" ]]; then
+        rm -f "$d/SKILL.md"
+        ln -s "$src/skills/mem/SKILL.md" "$d/SKILL.md"
+        log "linked skill → $d/SKILL.md"
+      else
+        cp -L "$tpl/SKILL.md" "$d/SKILL.md"
+        log "installed skill → $d/SKILL.md"
+      fi
+    done
   fi
 
   if [[ -f "$tpl/AGENTS.md" ]]; then

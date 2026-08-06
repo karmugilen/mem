@@ -12,6 +12,8 @@ tasks, and real outputs. Sparse cues → few tokens vs RAG / chat dumps.
 Usage:
     mem log <text...>          add an entry to today's file
     cmd | mem log <text...>    entry + piped output stored as code block
+    mem sleep <text...>        consolidate → [SLEEP] line in today's file
+    mem dream <text...>        rehearse → [DREAM] line in today's file
     mem task <text...>         add an open task  (- [ ] ...)
     mem done <match...>        check off the open task matching the text
     mem tasks                  list all open tasks across all days
@@ -21,6 +23,8 @@ Usage:
     mem search <term...>       search all days
     mem path                   show data locations
     mem help                   this message
+
+Wake tip: search [SLEEP] then [DREAM] then tasks; use mem last 7 only if needed.
 """
 
 from __future__ import annotations
@@ -103,6 +107,28 @@ def cmd_log(args: list[str]) -> None:
     today = append_today(entry)
     autocommit()
     print(f"{today} {entry.splitlines()[0]}")
+
+
+def _cmd_tagged(tag: str, args: list[str], usage: str) -> None:
+    """Write a [SLEEP]/[DREAM] cue into today's day file."""
+    if not args:
+        die(usage)
+    text = " ".join(args).strip()
+    prefix = f"[{tag}]"
+    if not text.upper().startswith(prefix):
+        text = f"{prefix} {text}"
+    entry = f"- {datetime.now().strftime('%H:%M')} {text}\n"
+    today = append_today(entry)
+    autocommit()
+    print(f"{today} {entry.rstrip()}")
+
+
+def cmd_sleep(args: list[str]) -> None:
+    _cmd_tagged("SLEEP", args, 'usage: mem sleep "<project>: <stable principle>"')
+
+
+def cmd_dream(args: list[str]) -> None:
+    _cmd_tagged("DREAM", args, 'usage: mem dream "<project>: <rehearsal / what-if>"')
 
 
 def cmd_task(args: list[str]) -> None:
@@ -265,6 +291,8 @@ def cmd_path(_args: list[str]) -> None:
 
 COMMANDS = {
     "log": cmd_log,
+    "sleep": cmd_sleep,
+    "dream": cmd_dream,
     "task": cmd_task,
     "tasks": cmd_tasks,
     "done": cmd_done,
